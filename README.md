@@ -128,4 +128,4 @@ See the [official bridge guide](docs/official.md) for output format, executable 
 
 ## License
 
-[MIT](LICENSE) · aka-yoshihide. Independent project, not affiliated with Roblox or the Lean developers.
+[MIT](LICENSE) · Yoshihide. Not affiliated with Roblox or the Lean developers.
