@@ -1,0 +1,25 @@
+-- Luau | kernel.luau | challenge the checker without going through the parser or tactics.
+local K = require("../src/Kernel")
+local state = { env = K.primitives(), left = 100000 }
+local x = K.var("x")
+local n = K.nat(0)
+local one = K.nat(1)
+local family = K.lam(x, K.Nat, K.Nat)
+local proof = { "refl", n }
+local function reject(term)
+	assert(not pcall(K.infer, state, {}, term), "kernel accepted malformed " .. term[1])
+end
+assert(table.isfrozen(K) and table.isfrozen(K.Nat) and table.isfrozen(K.succ))
+reject(x)
+reject({ "placeholder" })
+reject({ "eq", K.Nat, n, K.sort(0) })
+reject({ "transport", n, family, one, false })
+reject({ "transport", proof, family, proof, false })
+reject({ "transport", proof, K.lam(x, K.Nat, n), one, true })
+reject({ "rec", family, n, K.lam(x, K.Nat, n), one })
+reject(K.lam(x, n, x))
+reject(K.app(K.succ, K.sort(0)))
+K.check(state, {}, proof, { "eq", K.Nat, n, n })
+assert(not pcall(K.check, state, {}, proof, { "eq", K.Nat, n, one }))
+assert(K.equal(state, { "transport", proof, family, one, false }, one))
+print("kernel: negative term checks and transport passed")

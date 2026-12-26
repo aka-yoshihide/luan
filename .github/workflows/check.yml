@@ -1,0 +1,51 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Luau and Rojo
+        run: |
+          mkdir -p .tools
+          cd .tools
+          curl -fsSL --retry 3 https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip -o luau.zip
+          echo '5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  luau.zip' | sha256sum -c
+          curl -fsSL --retry 3 https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip -o rojo.zip
+          echo '4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863  rojo.zip' | sha256sum -c
+          unzip -q luau.zip
+          unzip -q rojo.zip
+          chmod +x luau luau-analyze rojo
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Check sources, bundle and tests
+        run: |
+          node tools/build.mjs --check
+          luau-analyze src tests examples/Quickstart.luau dist/luan.luau
+          luau tests/parser.luau
+          luau tests/kernel.luau
+          luau tests/types.luau
+          luau tests/run.luau
+          node tests/docs.mjs
+          rojo build -o dist/luan.rbxm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luan
+          path: |
+            dist/luan.rbxm
+            dist/luan.luau
+      - name: Install pinned Lean 4
+        run: |
+          cd .tools
+          curl -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst -o lean.tar.zst
+          echo 'dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1  lean.tar.zst' | sha256sum -c
+          tar --zstd -xf lean.tar.zst
+          echo "$PWD/lean-4.37.1-linux/bin" >> "$GITHUB_PATH"
+      - name: Check official exports and shared proofs
+        run: |
+          node tests/shared.mjs
+          node tests/lean.mjs

@@ -1,0 +1,4 @@
+{
+  "name": "luan",
+  "tree": { "$path": "dist/luan.luau" }
+}

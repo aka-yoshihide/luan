@@ -1,0 +1,10 @@
+.tools/
+*.rbxl*
+*.rbxm
+!dist/luan.rbxm
+*.rbxmx
+*.log
+.DS_Store
+node_modules/
+.lake/
+dist/official.luau
